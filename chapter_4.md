@@ -30,7 +30,7 @@ Programs usually work with data in two different representations:
 
 We need translation between the two representations. The translation from the in-memory repesentation to a byte sequence is called **encoding** (also known as serialization and marshalling) and the reverse is called **decoding** (parsing, deserialization, unmarshalling).
 
-### Languagae-Specific Formats
+### Language-Specific Formats
 
 Many have built-in support for encoding in-memory objects into byte sequences. These are convenient as they allow in-memory objects to be saved and restored with minimal additional code. However, the disadvantages are:
 
@@ -41,3 +41,19 @@ Many have built-in support for encoding in-memory objects into byte sequences. T
 - Versioning the data is often an afterthought in these libraries. Forward and backward compatibility is often neglected.
 
 - Efficiency is also an afterthought.
+
+### JSON, XML, and Binary Variants
+
+These are standardized encodings. XML is often criticized for being too verbose and unnecessarily complicated. JSON's popularity is mainly due to its built-in web browser support and simplicity. CSV is another format but is less powerful.
+
+These are all textual format which are somewhat human readable, but they have problems:
+
+- Ambiguity around the encoding of numbers. In XML and CSV we can't distinguish between a number and string that happens to consist of digits. JSON distiguishes but not integer and floating-point. Integers greater than 2^53 cannot be exactly represented.
+
+- JSON and XML have good support for unicode character strings but don't support binary strings (used in media, passwords, compressions). People get around by using Base64 encoding.
+
+- There is optional schema support for both JSON and XML. These schema languages are powerful and difficult to learn and implement. Applications that dont use these have to hardcode appropriate encoding/decoding logic.
+
+- CSV does not have any schema.
+
+In the situations where people agree on what the format of the data is it doesn't matter how pretty/efficient the format is. The difficulty is getting different organizations to agree on anything outweighs most other concerns.
