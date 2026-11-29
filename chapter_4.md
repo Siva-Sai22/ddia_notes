@@ -57,3 +57,66 @@ These are all textual format which are somewhat human readable, but they have pr
 - CSV does not have any schema.
 
 In the situations where people agree on what the format of the data is it doesn't matter how pretty/efficient the format is. The difficulty is getting different organizations to agree on anything outweighs most other concerns.
+
+**Binary Encoding**:
+
+For data that is used internally, there is less pressure to use a lowest-common-denominator (simple, most universally supported format that all participating devices, receivers can understand without special conversions) encoding format.
+
+We can choose a format that is more compact and faster to parse. For large amount of data it can have a big impact.
+
+- JSON is less verbose than XML.
+- Binary encodings for JSON: BSON, MessagePack, BISON
+- Binary encodings for XML: WBXML, Fast Infoset
+
+### Thrift and Protocol Buffers
+
+**Apache Thrift** and **Protocol Buffers (protobuf)** are binary encoding libraries. Both require a schema for any data that is encoded.
+
+- Thrift: 
+    ``` thrift
+    struct Person {
+        1: required string userName,
+        2: optional i64 favoriteNumber,
+        3: optional list<string> interests
+    }
+    ```
+- Protobuf:
+    ```protobuf
+    message Person {
+        required string user_name = 1;
+        optional int64 favorite_number = 2;
+        repeated string interests = 3;
+    }
+    ```
+
+- Both come with a code generation tool that takes schema defined and produces classes that implement the schema in various languages which are used to encode and decode the data.
+
+- Thrift has *BinaryProtocol* and *CompactProtocol*. The big difference is that there are no field names like in MessagePack. Instead they have field tags which are just numbers which also appear in schema definition.
+
+- The CompactProtocol reduces the size further by packing field type and tag number into a single byte and using variable-length integers. The top bit indicates whether there are still more bytes to come.
+
+- Protobuf uses encoding format similar to CompactProtocol.
+
+- Field is marked optional/required only for runtime checks and make no difference in encoding decoding.
+
+**Field tags and schema evolution**:
+
+Encoded record is just the concatenation of its encoded fields. Each field is identified by a tag number and annotate with a datatype. If a field value is not set it is omitted. Field name can be changed but not field tag.
+
+We can add new fields to the schema by providing a new tag number. 
+
+- Forward Compatibility: If old code tries to read data, it doesn't recognize it and ignores it. The datatype annotation allows the parser to determine how many bytes to skip.
+
+- Backward Compatibility: As long as each field has unique tag number the new code can always read the old data. The only exception is if we include the new field as required which will fail because old data doesn't have that field.
+
+Removing a field is similar but the concerns reversed. We cannot remove a required field and can never use the same tag number again.
+
+**Datatypes and schema evolution**:
+
+Changing a datatype is possible but there is a risk that values will lose precision or get truncated. 
+
+If 32 bit is changed to 64 bit, new code can easily read the old data but old code still reads only 32 bits and the number will be truncated.
+
+- A property of protobuf is that it does not have a list or array datatype. It has repeated marker. This has a nice effect that it's okay to change optional field into repeated value. New code sees one or zero values from old data and old code sees only last value.
+
+- Thrift has dedicated list datatype which doesn't have this advantage but supports nested lists.
