@@ -120,3 +120,93 @@ If 32 bit is changed to 64 bit, new code can easily read the old data but old co
 - A property of protobuf is that it does not have a list or array datatype. It has repeated marker. This has a nice effect that it's okay to change optional field into repeated value. New code sees one or zero values from old data and old code sees only last value.
 
 - Thrift has dedicated list datatype which doesn't have this advantage but supports nested lists.
+
+### Avro
+
+Apache avro is also a binary encoding format. Avro also uses a schema to specify the structure of the data being encoded. It has two schema languages: **Avro IDL** for human editing, and one in **JSON** which is machine readable.
+
+```java
+record Person {
+    string                 userName;
+    union { null, long }   favoriteNumber = null;
+    array<string>          interests;
+}
+```
+
+```json
+{
+    "type": "record",
+    "name": "Person",
+    "fields": [
+        {"name": "userName", "type": "string"},
+        {"name": "favoriteNumber", "type": ["null", "long"], "default": null},
+        {"name": "interests", "type": {"type": "array", "items": "string"}}
+    ]
+}
+```
+
+- There are no tag numbers in the schema. Thus its the most compact of all encodings.
+
+- In the encoded byte sequence, there is nothing to identify fields or datatypes. It is just values (length prefix + value) concatenated together. An integer is encoded using a variable length encoding.
+
+- To parse the data, go through the fields in the order they appear in the schema and use it to know the datatype of each field. We need exactly the same schema as the code that wrote the data.
+
+**The writer's schema and the reader's schema**:
+
+The key idea of Avro is that the writer's schema and reader's schema don't have to be the same, they only need to be compatible.
+
+- Avro library resolves the differences by looking at the writer's schema and the reader's schema side by side and translating the data from writer's schema into the reader's schema.
+
+- The schema resolution matches up the fields by field name, so no problem if they are in different order.
+
+- If a field is present in writer's schema and is not there in reader's schema then it is ignored.
+
+- If a field is present in reader's schema and is not there is writer's schema, it is filled with default value.
+
+**Schema evolution rules**:
+
+- Forward compatibility: New version of schema as writer and an old version of schema as reader
+
+- Backward compatibility: New version of schema as reader and an old version as writer.
+
+- For maintaining compatibility, only add or remove a field that has a default value.
+
+- Null can be used as default value if it is one of the branches of the union in avro.
+
+- Changing the datatype of a field is possible, provided avro can convert the type.
+
+- Changing the name of the field is possible but tricky; the reader's schema can contain aliases for field names so it can match old writer's schema field names against the aliases. So, it is backward compatible but not forward.
+
+- Similarly adding a branch to a union type is backward compatible but not forward.
+
+**What is writer's schema?**
+
+How does the reader know the writer's schema? We can't send the entire schema with every record which erases all the space savings.
+
+1. Large files with lots of records:
+
+    A common usecase, large file containing millions of records, all encoded with the same schema. The writer's schema can be included in the beginning or ending of the file.
+
+2. Database with individually written records:
+
+    Different records may have different writer's schema. A simple solution is to include a version number at the beginning of the encoded record and keep the list of schema can be stored in the database corresponding to the version number.
+
+3. Sending records over a network:
+
+    When two processes are communicating over a bidirectional network connection, they can negotiate the schema version on connection setup and then use that schema for lifetime of that connection.
+
+**Dynamically generated schemas**:
+
+Avro is friendlier to dynamically generated schemas. For example, if we have a relational database whose contents are to be dumped in a file:
+
+- Generate the Avro schema for each table and then dump the records using this schema. Column name maps to field name in Avro.
+
+- If the schema changes, run schema conversion everytime the dumping runs. The old reader's schema can be still matched with the new writer's schema as the fields are identified by name.
+
+**Code generation and dynamically typed languages**:
+
+- Code generation for the schemas is only of help in statically typed languages because it allows efficient in-memory structures to be used for decoded data and also allows type checking.
+
+- In dynamically typed languages there is no point in generating code since there is no compile-time type checker to satisfy.
+
+- If we have Avro's object container file, we can simply use Avro library and look at the data in the same way as we look at a JSON file. The file is *self-describing*.
