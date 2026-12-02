@@ -210,3 +210,44 @@ Avro is friendlier to dynamically generated schemas. For example, if we have a r
 - In dynamically typed languages there is no point in generating code since there is no compile-time type checker to satisfy.
 
 - If we have Avro's object container file, we can simply use Avro library and look at the data in the same way as we look at a JSON file. The file is *self-describing*.
+
+### The Merits of Schemas
+
+- Binary encodings can be much more compact than the various "binary JSON" variants, since they can omit the field names.
+
+- The schema is a valuable form of documentation and because the schema is required for decoding, we can be sure that it is up to date.
+
+- Keeping a data base of schemas allows us to check forward and backward compatibility of schema changes, before anything is deployed.
+
+- For statically typed languages, the ability to generate code from the schema is useful, since it enables compile time type checking.
+
+## Modes of Dataflow
+
+Compatibility is a relationship between one process that encodes the data, and another process that decodes it. There are many ways data can flow from one process to another.
+
+### Dataflow through databases
+
+In a database, the process that writes to the database encodes the data, and the process that reads from the database decodes it.
+
+- There may be a single process accessing the database, where backward compatibility is clearly necessary.
+
+- Databases can be accessed by several different processes. Several instances of same service can also access at the same time. There can be a rolling deployment. This means a value may be written by a newer version and read by older version. Thus, forward compatibility is also required.
+
+- Some fields unknown to older version might be lost due to the decoding and encoding of model objects from database. We have to take care of it.
+
+**Different values written at different times**:
+
+Data outlives code: New version of application may entirely replace the old version within a few minutes. But the five-year-old data will still be there, in original encoding.
+
+Rewriting data into a new schema is possible but an expensive thing to do. So generally simpler changes such as adding a new column are allowed.
+
+Thus schema evolution allows the entire database to appear as if it was encoded with a single schema even though underlying storage may contain records encoded with various historical versions of the schema.
+
+**Archival Storage**:
+
+If we take a snapshot of database time to time, for backup or for loading into a data warehouse, the data dump will typically be encoded using the latest schema.
+
+As data dump is written in one go and is thereafter immutable formats like Avro object container file are a good fit. Also a good oppurtunity to encode the data in an analytics-friendly column-oriented format such as Parquet.
+
+- Avro is optimized for getting data into storage.
+- Parquet is optimized for getting useful information out of stored data.
