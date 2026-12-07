@@ -251,3 +251,40 @@ As data dump is written in one go and is thereafter immutable formats like Avro 
 
 - Avro is optimized for getting data into storage.
 - Parquet is optimized for getting useful information out of stored data.
+
+### Dataflow Through Services: REST and RPC
+
+When processes need to communicate over a network, there are different ways of arranging the communication. Most common is having two roles: *server and client*. 
+
+- Servers expose API over the network, clients connect to the servers to make requests to that API. The API exposed by the server is known as a service.
+
+- In case of web, the server's response is typically not HTML for displaying to a human but rather in a encoding that is convenient for further processing by the client-side application code (JSON). HTTP is used as the transport protocol, the API implemented is application specific, the client and server need to agree on it.
+
+- The server can be client to other service (like database). This approach is often used to decompose a large application into smaller services by area of functionality. This is known as *service-oriented architecture (SOA)*, more commonly known as **microservices**.
+
+- Services are similar to databases, they allow client to submit and query data. While databases allow arbitrary queries, services expose an application-specific API that only allows inputs and outputs that are predetermined by the business logic. This provides a degree of *encapsulation*.
+
+- A key design goal of SOA is to make the application easier to change and maintain by making services independently deployable and evolvable. We should expect old and new versions of servers and clients running at the same time, so the data encoding must be compatible across versions.
+
+**Web Services**:
+
+When HTTP is used as the underlying protocol for talking to the service, it is called a web service. They can be used in different contexts other than web:
+
+  1. A client application running on a user's device making requests to service over HTTP.
+  2. One service making requests to another service owned by the same organization (middleware).
+  3. One service making requests to another service owned by different organization.
+
+There are two types of web services *REST* and *SOAP*:
+
+  1. **REST**: 
+
+  - REST is not a protocol but rather a design philosophy that builds upon the principles of HTTP. 
+  - It emphasizes data formats using URLs for identifying resources and uses HTTP features for cache control, authentication and content-type negotiation. 
+  - An API designed according to the principles of REST is RESTful
+
+  2. **SOAP**:
+
+  - SOAP is an XML based protocol for making network API requests.
+  - Most commonly used on HTTP but aims to be independent of it and avoids its features.
+  - Comes with complex multitude of standards that add various features.
+  - Its API is described XML-based language called Web Services Description Language (WSDL). It enables code generation.
